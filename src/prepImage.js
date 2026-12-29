@@ -20,6 +20,11 @@ async function ColorProcess(image, outputPath, settings) {
 }
 
 function MonochromeProcess(image, outputPath, settings) {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -1;
+  let bottom = -1;
+
   image
     .scaleToFit(settings.imgMaxWidth, settings.imgMaxHeight) // Scale to fit the limits.
     .contrast(1) // Max out the contrast.
@@ -29,18 +34,25 @@ function MonochromeProcess(image, outputPath, settings) {
       if (ColorUtils.isDarkColor(currentColor)) {
         currentColor = settings.darkColor;
       } else {
+        left = Math.min(left, x);
+        top = Math.min(top, y);
+        right = Math.max(right, x);
+        bottom = Math.max(bottom, y);
         currentColor = settings.lightColor;
       }
       image.setPixelColor(currentColor, x, y);
-    })
-    .write(outputPath);
+    });
+
+  // Leave an all-light image valid when there is no foreground to crop to.
+  if (right >= left) {
+    image.crop(left, top, right - left + 1, bottom - top + 1);
+  }
+  return image.writeAsync(outputPath);
 }
 
 async function prepImage(imagePath, settings, callback) {
   const config = { ...defaultSettings, ...settings };
   const filePath = path.join(config.outputLocation, 'images', imagePath);
-
-  // TODO: Trim White space from edges.
 
   // JIMP is picky about types, so make sure the sizes are integers.
   config.imgMaxHeight *= 1;
@@ -56,7 +68,7 @@ async function prepImage(imagePath, settings, callback) {
     // processing when execution returns.  Proper promise may be needed.
     const image = await Jimp.read(imagePath);
     if (settings.colorMode === 'monochrome') {
-      MonochromeProcess(image, filePath, config);
+      await MonochromeProcess(image, filePath, config);
     } else {
       ColorProcess(image, filePath, config);
     }
