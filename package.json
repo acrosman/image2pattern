@@ -28,7 +28,7 @@
     "bootstrap": "^4.5.2",
     "bootstrap-colorpicker": "^3.2.0",
     "chance": "^1.1.7",
-    "jimp": "^1.6.1",
+    "jimp": "^1.7.0",
     "jquery": "^3.5.0",
     "node-vibrant": "^4.0.4",
     "pdfkit": "^0.8.3",
